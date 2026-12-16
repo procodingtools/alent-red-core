@@ -1,0 +1,10 @@
+syntax = "proto3";
+
+package alent_red_core.transcriptions;
+
+import "transcriptions/messages.proto";
+
+service Transcriptions {
+  rpc Transcribe(stream TranscribeRequest) returns (stream TranscribeResponse);
+  rpc Synthesize(SynthesizeRequest) returns (stream SynthesizeResponse);
+}

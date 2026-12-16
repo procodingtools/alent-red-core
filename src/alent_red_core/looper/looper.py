@@ -30,6 +30,16 @@ class Looper:
     """Central orchestrator managing the conversation processing loop."""
 
     _partial_save_interval_seconds = 0.15
+    live_voice_instruction = (
+        "Live voice mode: the user is listening to you through spoken audio, "
+        "so every step must be heard as you go. "
+        "Before EACH action, write exactly one short sentence in plain user-friendly words "
+        "saying what you are about to do, then call the action. "
+        "Never call an action without such a sentence immediately before it in the same turn. "
+        "Never save all talking for the final reply. "
+        "Never number or label steps (no 'Step 1', 'Step 2', ...). "
+        "Never speak technical details such as tool names, shell commands, or parameters."
+    )
 
     def __init__(self, database: Database, blob: BlobStorage):
         """Initialize looper.
@@ -90,7 +100,7 @@ class Looper:
 
         self._logger.debug("clean_completed")
 
-    async def process(self, conversation: Conversation) -> None:
+    async def process(self, conversation: Conversation, live_voice: bool = False) -> None:
         """Start processing a conversation in the background.
 
         If the conversation is already being processed, the current task is
@@ -98,6 +108,8 @@ class Looper:
 
         Args:
             conversation: Conversation to process.
+            live_voice: When True, the user is listening on live voice and each
+                step is announced in plain words (never persisted to history).
         """
         await self.pause(conversation)
 
@@ -107,7 +119,7 @@ class Looper:
             conversation, processing=True, error_code=None, error_message=None
         )
 
-        self._tasks[conversation.id] = asyncio.create_task(self._process(conversation))
+        self._tasks[conversation.id] = asyncio.create_task(self._process(conversation, live_voice))
 
     async def pause(self, conversation: Conversation) -> None:
         """Pause an in-progress conversation processing.
@@ -126,11 +138,12 @@ class Looper:
         await asyncio.gather(task, return_exceptions=True)
         self._logger.info("pause_completed", conversation_id=str(conversation.id))
 
-    async def _process(self, conversation: Conversation) -> None:
+    async def _process(self, conversation: Conversation, live_voice: bool) -> None:
         """Run the conversation processing loop.
 
         Args:
             conversation: Conversation to process.
+            live_voice: When True, announce each step in plain words.
         """
         try:
             if self._llm_stream is None:
@@ -162,6 +175,9 @@ class Looper:
             system_prompt = self._build_system_prompt(
                 agent.prompt, agent.attached_file_paths, brick_prompt
             )
+            if live_voice:
+                system_prompt = Looper._apply_live_voice_instruction(system_prompt)
+                self._logger.debug("live_voice_instruction_applied")
 
             loop = True
             while loop:
@@ -590,6 +606,18 @@ class Looper:
                 ErrorCode.NOT_SUPPORTED,
                 f"Unsupported response content type: {content.type}",
             )
+
+    @staticmethod
+    def _apply_live_voice_instruction(system_prompt: str | None) -> str:
+        """Append the live-voice narration instruction to a built system prompt.
+
+        The result lives only for this processing run: the system prompt is
+        rebuilt every turn and never persisted, so the instruction never lands
+        in message history.
+        """
+        if system_prompt:
+            return f"{system_prompt}\n\n{Looper.live_voice_instruction}"
+        return Looper.live_voice_instruction
 
     def _build_system_prompt(
         self,

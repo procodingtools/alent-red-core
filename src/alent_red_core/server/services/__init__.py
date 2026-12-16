@@ -8,6 +8,7 @@ from .gateways_service import GatewaysService
 from .conversations_service import ConversationsService
 from .messages_service import MessagesService
 from .blob_service import BlobService
+from .transcriptions_service import TranscriptionsService
 
 __all__ = [
     "InfoService",
@@ -20,4 +21,5 @@ __all__ = [
     "ConversationsService",
     "MessagesService",
     "BlobService",
+    "TranscriptionsService",
 ]

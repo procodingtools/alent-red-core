@@ -432,6 +432,7 @@ cmd_build() {
         --include-package=structlog \
         --include-package=yaml \
         --include-package=httpx \
+        --include-package=websockets \
         --nofollow-import-to=mypy \
         --nofollow-import-to=mypyc \
         --nofollow-import-to=grpc_tools \

@@ -13,6 +13,7 @@ from .services import (
     ConversationsService,
     MessagesService,
     BlobService,
+    TranscriptionsService,
 )
 from ..generated.proto.info import (
     services_pb2 as info_services_pb2,
@@ -53,6 +54,10 @@ from ..generated.proto.messages import (
 from ..generated.proto.blob import (
     services_pb2 as blob_services_pb2,
     services_pb2_grpc as blob_services_pb2_grpc,
+)
+from ..generated.proto.transcriptions import (
+    services_pb2 as transcriptions_services_pb2,
+    services_pb2_grpc as transcriptions_services_pb2_grpc,
 )
 from ..database import Database
 from ..blob import BlobStorage
@@ -174,6 +179,15 @@ class Server:
                 blob_services_pb2_grpc.add_BlobsServicer_to_server,
                 blob_service,
                 blob_services_pb2.DESCRIPTOR.services_by_name["Blobs"],
+            )
+        )
+
+        transcriptions_service = TranscriptionsService(database)
+        self._servicers.append(
+            (
+                transcriptions_services_pb2_grpc.add_TranscriptionsServicer_to_server,
+                transcriptions_service,
+                transcriptions_services_pb2.DESCRIPTOR.services_by_name["Transcriptions"],
             )
         )
 

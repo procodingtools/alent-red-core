@@ -129,7 +129,9 @@ class MessagesService(services_pb2_grpc.MessagesServicer):
 
         message = await self._database.messages.save(message_input, message_id)
 
-        await self._looper.process(conversation)
+        await self._looper.process(
+            conversation, live_voice=request.message_content_user_input.live_voice
+        )
 
         if message_id:
             self._logger.debug("save_completed", message_id=str(message.id), mode="update")

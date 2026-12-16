@@ -53,6 +53,7 @@ message MessageContentUserInput {
   string text = 1;
   repeated string attached_file_paths = 2;
   string conversation_id = 3;
+  bool live_voice = 4;
 }
 
 message GetAllMessagesRequest {
